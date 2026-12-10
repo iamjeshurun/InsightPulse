@@ -1,4 +1,4 @@
-.PHONY: install test build run observability load-test m1 m2
+.PHONY: install test build run observability load-test m1 m2 m3
 install:
 	python -m pip install -e '.[test]'
 	cd frontend && npm ci
@@ -26,3 +26,9 @@ m2:
 	python -m gate damage --flip fraud_security --to other --out $(DAMAGED)
 	python -m gate evaluate --baseline models/cfpb-aspect.joblib --candidate models/cfpb-aspect.joblib --out reports/m2-self.json --expect pass
 	python -m gate evaluate --baseline models/cfpb-aspect.joblib --candidate $(DAMAGED) --out reports/m2-fraud-flipped.json --expect block
+
+# Gate M3: rebuild a recorded release's report from releases/$(RELEASE).json; inputs must hash the
+# same and the report must match except for created_at.
+RELEASE ?= r001
+m3:
+	python -m gate rerun --release releases/$(RELEASE).json

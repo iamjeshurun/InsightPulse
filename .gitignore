@@ -13,3 +13,4 @@ monitoring/prometheus/data/
 data/raw/
 .env
 .DS_Store
+reports/*.rerun.json

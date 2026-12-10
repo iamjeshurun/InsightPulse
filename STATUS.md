@@ -40,3 +40,15 @@ Gaps:
 - The flipped-label candidate also lowers macro-F1, so it does not yet show the M4 trap, where macro-F1 rises while cost rises. A unit test shows the gate blocking a case where macro-F1 rises and fraud errors rise.
 
 Next: M3 (the r001 release record and rerun).
+
+## M3 · reproducible release decision: done
+
+`python -m gate release --id ID --baseline M --candidate M` evaluates once and writes reports/ID.json and releases/ID.json. The release file records the path and sha256 of every input (both models, cost matrix, baseline record, regression set), the data digest, env, git commit, decision and rerun command. Release files are immutable: recording an existing ID fails. `python -m gate rerun` (`make m3 RELEASE=ID`) refuses to run if any input hash has drifted. It re-evaluates, writes reports/ID.rerun.json (Git-ignored) and diffs against the recorded report, ignoring only `created_at`. The gate now prefers the committed test copy over the local split, so a report reruns identically on machines without artifacts/.
+
+**r001** is the shipped models/cfpb-aspect.joblib (sha256 5e69ec15…) gated against itself on the frozen split → **pass** (macro-F1 0.6416, weighted cost 0.4650). It was recorded at 3139d6b.
+
+Verified December 10, 2026: `make m3 RELEASE=r001` gives `reproduced: true, differences: []`, both with the local split present and with it moved away. `make m2` still passes. `make test`: Python 53 OK, JS 5/5.
+
+Limits: env is part of the compared report, so a rerun with a different Python or scikit-learn, or on another OS, shows up as a difference rather than passing silently. That is why m3 is not in CI. r001 is a self-gate that establishes the shipped model as the first release; a candidate-versus-baseline release is M4's trap candidate.
+
+Next: M4 (trap candidate and audit protocol). That needs the 600-label human audit before any claim.

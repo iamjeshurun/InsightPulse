@@ -154,6 +154,34 @@ class EndToEndTests(unittest.TestCase):
                                  cost_path=ROOT / "gate/cost_matrix.yaml", release_id="t")
         self.assertEqual(tampered["decision"], "inconclusive")
 
+    def test_release_record_reruns_identically_and_detects_input_drift(self):
+        releases, reports = self.root / "releases", self.root / "reports"
+        regression = self.root / "none.jsonl"
+        spec = gate.record_release("r-test", self.baseline, self.damaged, record=self.record, regression=regression,
+                                   cost_path=ROOT / "gate/cost_matrix.yaml", releases=releases, reports=reports)
+        self.assertEqual(spec["decision"], "block")
+        release_file = releases / "r-test.json"
+        with self.assertRaises(FileExistsError):
+            gate.record_release("r-test", self.baseline, self.damaged, record=self.record, regression=regression,
+                                cost_path=ROOT / "gate/cost_matrix.yaml", releases=releases, reports=reports)
+        result = gate.rerun_release(release_file)
+        self.assertTrue(result["reproduced"], result["differences"])
+        self.assertEqual(result["ignored_fields"], ["created_at"])
+
+        report_path = Path(spec["report"]["path"])
+        original = json.loads(report_path.read_text())
+        report_path.write_text(json.dumps({**original, "weighted_cost": {"baseline": 0, "candidate": 0}}))
+        self.assertFalse(gate.rerun_release(release_file)["reproduced"])
+        report_path.write_text(json.dumps(original))
+
+        moved = json.loads(release_file.read_text())
+        moved["inputs"]["candidate"]["sha256"] = "0" * 64
+        drifted = self.root / "drifted.json"
+        drifted.write_text(json.dumps(moved))
+        result = gate.rerun_release(drifted)
+        self.assertFalse(result["reproduced"])
+        self.assertTrue(result["input_drift"][0].startswith("candidate:"))
+
     def test_regression_set_built_from_review_queue_feeds_the_gate(self):
         db = self.root / "feedback.db"
         con = sqlite3.connect(db)

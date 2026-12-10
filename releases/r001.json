@@ -1,0 +1,45 @@
+{
+  "data_sha256": "4195ce242c1713698cea616fad430da9b2146f11c301096c2143c097046973d8",
+  "decision": "pass",
+  "env": {
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.13.13",
+    "scikit_learn": "1.9.1"
+  },
+  "git_commit": "3139d6b2004168175adb1c8cf0ccaac063d9080c",
+  "inputs": {
+    "baseline": {
+      "path": "models/cfpb-aspect.joblib",
+      "sha256": "5e69ec1501012ead608f269cedaeed321574b866cc1fbee3b9d772ffb12eb6da"
+    },
+    "baseline_record": {
+      "path": "gate/baseline_split.json",
+      "sha256": "bbb19aae4d9b904789164e19d19e0ee7ef733177de0254d72edffa91882eb81a"
+    },
+    "candidate": {
+      "path": "models/cfpb-aspect.joblib",
+      "sha256": "5e69ec1501012ead608f269cedaeed321574b866cc1fbee3b9d772ffb12eb6da"
+    },
+    "cost_matrix": {
+      "path": "gate/cost_matrix.yaml",
+      "sha256": "c508901654fcb19f9130bfb3bc393ebbe1c6a3b75264bc5a9f850d09304ff461"
+    },
+    "regression_set": {
+      "path": "gate/regression_set.jsonl",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  "recorded_at": "2026-12-10T22:14:23.226102+00:00",
+  "release_id": "r001",
+  "report": {
+    "path": "reports/r001.json"
+  },
+  "rerun": "python -m gate rerun --release releases/r001.json",
+  "test_split": {
+    "name": "cfpb-2019-01 rebuild of 2026-10-07",
+    "record": "gate/baseline_split.json",
+    "source": "gate/data/cfpb-2019-01-test.jsonl",
+    "test_ids_sha256": "609b2d92eb7e82f56d0fe328af240b35b511abaca47ec69efa5283b421fb4dc5",
+    "used": true
+  }
+}
