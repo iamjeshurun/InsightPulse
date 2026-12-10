@@ -1,0 +1,74 @@
+{
+  "band": [
+    0.639,
+    0.648
+  ],
+  "checks": {
+    "committed_in_band": true,
+    "retrained_in_band": true
+  },
+  "committed": {
+    "accuracy": 0.7212336892052195,
+    "examples": 843,
+    "load_warnings": [
+      "Trying to unpickle estimator LogisticRegression from version 1",
+      "Trying to unpickle estimator Pipeline from version 1",
+      "Trying to unpickle estimator TfidfTransformer from version 1",
+      "Trying to unpickle estimator TfidfVectorizer from version 1"
+    ],
+    "macro_f1": 0.6415869223369447,
+    "model_path": "models/cfpb-aspect.joblib",
+    "model_sha256": "5e69ec1501012ead608f269cedaeed321574b866cc1fbee3b9d772ffb12eb6da"
+  },
+  "env": {
+    "git_commit": "c5257d09c3c6dd11b855ecab01f16a0d63b0ef66",
+    "git_dirty": false,
+    "machine": "arm64",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.13.13",
+    "recorded_at": "2026-12-10T21:55:39.228461+00:00",
+    "scikit_learn": "1.9.1"
+  },
+  "original_843_run_reproduced": false,
+  "original_run": {
+    "date": "2026-09-07",
+    "macro_f1": 0.6419006529601639,
+    "split_sizes": {
+      "test": 843,
+      "train": 6491,
+      "validation": 789
+    }
+  },
+  "passed": true,
+  "retrained": {
+    "accuracy": 0.7236061684460261,
+    "config": {
+      "class_weight": "balanced",
+      "max_features": 20000,
+      "min_df": 1,
+      "seed": 42,
+      "tasks": [
+        "aspect"
+      ]
+    },
+    "examples": 843,
+    "macro_f1": 0.6439059076109105,
+    "seed": 42
+  },
+  "split": {
+    "data_dir": "artifacts/benchmarks/cfpb-2019-01",
+    "file_sha256": {
+      "test": "84815bbb5966f6302f8beca87c6c762d1461a1f397209e3b323c3200dcf0759a",
+      "train": "1b2d17c25fdd7be356a2fce40b78ccbc48c7bd76c55c2b0c37bc45f5d4a5bf1a",
+      "validation": "786cf7bb369417a4990b4df3fb9820d4de029122e4e0fe89ed1c803df20b5019"
+    },
+    "matches_original_sizes": false,
+    "split_sizes": {
+      "test": 843,
+      "train": 6488,
+      "validation": 792
+    },
+    "test_ids_sha256": "609b2d92eb7e82f56d0fe328af240b35b511abaca47ec69efa5283b421fb4dc5"
+  },
+  "split_label": "later rebuild; original split not identified"
+}
