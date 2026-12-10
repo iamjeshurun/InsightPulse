@@ -11,6 +11,20 @@ from pathlib import Path
 from typing import Any
 
 
+def load_feedback(database: Path) -> list[dict[str, Any]]:
+    """Every human correction joined to the analysis it corrects (shared with the release gate)."""
+    connection = sqlite3.connect(database)
+    connection.row_factory = sqlite3.Row
+    try:
+        rows = connection.execute(
+            "SELECT f.id, f.task, f.corrected_label, f.note, f.created_at, a.text, a.predictions "
+            "FROM feedback f JOIN analyses a ON a.id = f.analysis_id ORDER BY f.created_at, f.id"
+        ).fetchall()
+    finally:
+        connection.close()
+    return [dict(row) for row in rows]
+
+
 def evaluate_feedback(database: Path) -> dict[str, Any]:
     connection = sqlite3.connect(database)
     connection.row_factory = sqlite3.Row

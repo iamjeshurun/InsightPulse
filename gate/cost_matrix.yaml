@@ -1,0 +1,21 @@
+# Cost of predicting `predicted` when the adjudicated label is `gold`, for the 8-class CFPB aspect task.
+# A correct prediction costs 0; any other confusion costs `default` unless listed below.
+# These weights are a judgment call (see SPEC-01, "Where it breaks"). Change them only with a new
+# measured release record, because cost_matrix_sha256 is part of every gate report.
+default: 1
+labels: [account_access, credit_reporting, debt_collection, fees_interest, fraud_security, loan_servicing, other, payments]
+costs:
+  # A missed fraud or security complaint skips the fraud-response queue while losses may still be accruing.
+  - {gold: fraud_security, predicted: "*", cost: 5, why: "missed fraud/security complaint delays escalation"}
+  # A consumer locked out of an account cannot reach their money; it should not wait in a general queue.
+  - {gold: account_access, predicted: "*", cost: 3, why: "missed lock-out delays restoring access to funds"}
+  # A false fraud alarm uses scarce fraud-team capacity but is caught on first read.
+  - {gold: "*", predicted: fraud_security, cost: 2, why: "false fraud alarm consumes fraud-team review"}
+thresholds:
+  # Block if mean cost per complaint rises by more than this (absolute).
+  max_weighted_cost_increase: 0.005
+  # Block if errors on any class whose miss cost is at least costly_class_min_cost rise by more than this many.
+  costly_class_min_cost: 3
+  max_costly_class_error_increase: 2
+  # Block if the candidate gets wrong any regression item that the baseline gets right.
+  allow_regression_set_losses: 0
