@@ -22,3 +22,21 @@ Spec: Flagship Build/specs/SPEC-01-insightpulse-gate.md, using unittest and buil
 Claim wording from now on: macro-F1 0.6416 (committed model) / 0.6439 (retrain) on an 843-example held-out CFPB test split, rebuilt 2026-10-07. Do not cite 0.642 or 805 as reproducible.
 
 Next: M2, the regression set from adjudicated corrections and a cost-matrix two-model gate built on continuous_eval.py.
+
+## M2 · gate: done locally; CI gates on the real frozen split
+
+`python -m gate evaluate --baseline M --candidate M --out reports/<release_id>.json` scores both models on the frozen 843-complaint split and on gate/regression_set.jsonl. The report has the fields listed in the spec (release_id, the three sha256 values, thresholds, data_sha256, env, macro_f1, weighted_cost, per_class_errors, decision, reasons). The decision is driven by gate/cost_matrix.yaml: missed fraud_security costs 5, missed account_access costs 3, a false fraud alarm costs 2, every other confusion costs 1, and the rationale is in the file. A candidate is blocked if mean cost per complaint rises by more than 0.005, if errors on a class whose miss cost is at least 3 rise by more than 2, or if the candidate gets wrong any regression item the baseline got right. Macro-F1 is reported but never decides. The decision is inconclusive only when no copy of the split matches the record and the regression set is empty. continuous_eval.py gains `load_feedback()`, which `python -m gate build-regression --database DB` uses; its existing CLI and agreement check are unchanged.
+
+**Committed test split (Akwasi's decision, 2026-12-10).** gate/data/cfpb-2019-01-test.jsonl is the frozen test file byte-for-byte. Its sha256 (84815bbb…) and test-ID digest match gate/baseline_split.json, and gate/data/README.md records the source, the CC0 license and the redaction. The repository is public, so these 843 CFPB narratives are now public there too; they were already public at CFPB. Train and validation stay Git-ignored. The gate uses the full local split when present; otherwise it uses the committed copy, and only if it matches the record.
+
+Verified December 10, 2026 (Python 3.13.13, scikit-learn 1.9.1):
+- `make m2` passed. The baseline against itself gives **pass** (macro-F1 0.6416, weighted cost 0.4650). A candidate retrained with all 318 fraud_security training labels flipped to other gives **block** (macro-F1 0.5726, weighted cost 0.5445; fraud_security errors 24 → 44). Reports: reports/m2-self.json and reports/m2-fraud-flipped.json.
+- Simulated CI, with the local split moved away: the self-gate gives **pass** using gate/data/cfpb-2019-01-test.jsonl.
+- `make test`: Python 52 OK, JS 5/5.
+- .github/workflows/gate.yml runs the gate unit tests, then a self-gate that must pass, then the PR's model against the base branch's model. Anything but pass fails the job.
+
+Gaps:
+- **The regression set is empty.** The only stored correction is a single row in artifacts/preview.db from 2026-10-07: "overdraft fee … interest" corrected from fees_interest to account_access. It looks like a demo, and nobody has adjudicated it, so it is not committed.
+- The flipped-label candidate also lowers macro-F1, so it does not yet show the M4 trap, where macro-F1 rises while cost rises. A unit test shows the gate blocking a case where macro-F1 rises and fraud errors rise.
+
+Next: M3 (the r001 release record and rerun).

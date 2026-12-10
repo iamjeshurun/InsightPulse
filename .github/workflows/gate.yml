@@ -1,0 +1,30 @@
+name: Release gate
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with: {fetch-depth: 0}
+      - uses: actions/setup-python@v7
+        with: {python-version: "3.12", cache: pip}
+      - run: pip install -e '.[test]'
+      - name: Gate logic (synthetic pass/block end to end)
+        run: python -m unittest tests.test_gate tests.test_baseline_check -v
+      - name: Committed baseline passes against itself on the frozen 843-complaint split
+        run: |
+          mkdir -p reports
+          python -m gate evaluate --baseline models/cfpb-aspect.joblib --candidate models/cfpb-aspect.joblib \
+            --out reports/ci-self.json --expect pass
+      - name: Gate the PR's aspect model against the base branch's model
+        # Exit 0 only on "pass": "block" and "inconclusive" both fail the job.
+        run: |
+          git show "origin/${{ github.base_ref }}:models/cfpb-aspect.joblib" > /tmp/base-aspect.joblib
+          python -m gate evaluate --baseline /tmp/base-aspect.joblib --candidate models/cfpb-aspect.joblib \
+            --out "reports/pr-${{ github.event.pull_request.number }}.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: gate-reports, path: reports/*.json, if-no-files-found: ignore}

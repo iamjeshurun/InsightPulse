@@ -1,0 +1,252 @@
+{
+  "baseline_path": "models/cfpb-aspect.joblib",
+  "baseline_sha256": "5e69ec1501012ead608f269cedaeed321574b866cc1fbee3b9d772ffb12eb6da",
+  "candidate_path": "models/cfpb-aspect.joblib",
+  "candidate_sha256": "5e69ec1501012ead608f269cedaeed321574b866cc1fbee3b9d772ffb12eb6da",
+  "cost_matrix_sha256": "c508901654fcb19f9130bfb3bc393ebbe1c6a3b75264bc5a9f850d09304ff461",
+  "created_at": "2026-12-10T22:10:24.540933+00:00",
+  "data": {
+    "frozen_split": {
+      "name": "cfpb-2019-01 rebuild of 2026-10-07",
+      "record": "gate/baseline_split.json",
+      "source": "artifacts/benchmarks/cfpb-2019-01/test.jsonl",
+      "test_ids_sha256": "609b2d92eb7e82f56d0fe328af240b35b511abaca47ec69efa5283b421fb4dc5",
+      "used": true
+    },
+    "regression_set": {
+      "items": 0,
+      "path": "gate/regression_set.jsonl",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  "data_sha256": "4195ce242c1713698cea616fad430da9b2146f11c301096c2143c097046973d8",
+  "decision": "pass",
+  "env": {
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.13.13",
+    "scikit_learn": "1.9.1"
+  },
+  "macro_f1": {
+    "baseline": 0.6415869223369447,
+    "candidate": 0.6415869223369447
+  },
+  "per_class_errors": {
+    "baseline": {
+      "account_access": {
+        "confused_with": {
+          "credit_reporting": 1,
+          "fees_interest": 2,
+          "fraud_security": 1,
+          "other": 9,
+          "payments": 6
+        },
+        "cost": 57.0,
+        "errors": 19,
+        "examples": 53
+      },
+      "credit_reporting": {
+        "confused_with": {
+          "account_access": 1,
+          "debt_collection": 21,
+          "fees_interest": 1,
+          "fraud_security": 13,
+          "loan_servicing": 8,
+          "other": 5,
+          "payments": 5
+        },
+        "cost": 67.0,
+        "errors": 54,
+        "examples": 299
+      },
+      "debt_collection": {
+        "confused_with": {
+          "account_access": 1,
+          "credit_reporting": 15,
+          "fraud_security": 4,
+          "loan_servicing": 6,
+          "payments": 1
+        },
+        "cost": 31.0,
+        "errors": 27,
+        "examples": 140
+      },
+      "fees_interest": {
+        "confused_with": {
+          "account_access": 3,
+          "debt_collection": 1,
+          "loan_servicing": 8,
+          "other": 6,
+          "payments": 1
+        },
+        "cost": 19.0,
+        "errors": 19,
+        "examples": 37
+      },
+      "fraud_security": {
+        "confused_with": {
+          "account_access": 5,
+          "credit_reporting": 7,
+          "debt_collection": 2,
+          "fees_interest": 1,
+          "other": 7,
+          "payments": 2
+        },
+        "cost": 120.0,
+        "errors": 24,
+        "examples": 44
+      },
+      "loan_servicing": {
+        "confused_with": {
+          "credit_reporting": 3,
+          "debt_collection": 6,
+          "fees_interest": 5,
+          "other": 1,
+          "payments": 13
+        },
+        "cost": 28.0,
+        "errors": 28,
+        "examples": 96
+      },
+      "other": {
+        "confused_with": {
+          "account_access": 5,
+          "fees_interest": 2,
+          "fraud_security": 1,
+          "loan_servicing": 1,
+          "payments": 3
+        },
+        "cost": 13.0,
+        "errors": 12,
+        "examples": 65
+      },
+      "payments": {
+        "confused_with": {
+          "account_access": 15,
+          "debt_collection": 3,
+          "fees_interest": 6,
+          "fraud_security": 5,
+          "loan_servicing": 20,
+          "other": 3
+        },
+        "cost": 57.0,
+        "errors": 52,
+        "examples": 109
+      }
+    },
+    "candidate": {
+      "account_access": {
+        "confused_with": {
+          "credit_reporting": 1,
+          "fees_interest": 2,
+          "fraud_security": 1,
+          "other": 9,
+          "payments": 6
+        },
+        "cost": 57.0,
+        "errors": 19,
+        "examples": 53
+      },
+      "credit_reporting": {
+        "confused_with": {
+          "account_access": 1,
+          "debt_collection": 21,
+          "fees_interest": 1,
+          "fraud_security": 13,
+          "loan_servicing": 8,
+          "other": 5,
+          "payments": 5
+        },
+        "cost": 67.0,
+        "errors": 54,
+        "examples": 299
+      },
+      "debt_collection": {
+        "confused_with": {
+          "account_access": 1,
+          "credit_reporting": 15,
+          "fraud_security": 4,
+          "loan_servicing": 6,
+          "payments": 1
+        },
+        "cost": 31.0,
+        "errors": 27,
+        "examples": 140
+      },
+      "fees_interest": {
+        "confused_with": {
+          "account_access": 3,
+          "debt_collection": 1,
+          "loan_servicing": 8,
+          "other": 6,
+          "payments": 1
+        },
+        "cost": 19.0,
+        "errors": 19,
+        "examples": 37
+      },
+      "fraud_security": {
+        "confused_with": {
+          "account_access": 5,
+          "credit_reporting": 7,
+          "debt_collection": 2,
+          "fees_interest": 1,
+          "other": 7,
+          "payments": 2
+        },
+        "cost": 120.0,
+        "errors": 24,
+        "examples": 44
+      },
+      "loan_servicing": {
+        "confused_with": {
+          "credit_reporting": 3,
+          "debt_collection": 6,
+          "fees_interest": 5,
+          "other": 1,
+          "payments": 13
+        },
+        "cost": 28.0,
+        "errors": 28,
+        "examples": 96
+      },
+      "other": {
+        "confused_with": {
+          "account_access": 5,
+          "fees_interest": 2,
+          "fraud_security": 1,
+          "loan_servicing": 1,
+          "payments": 3
+        },
+        "cost": 13.0,
+        "errors": 12,
+        "examples": 65
+      },
+      "payments": {
+        "confused_with": {
+          "account_access": 15,
+          "debt_collection": 3,
+          "fees_interest": 6,
+          "fraud_security": 5,
+          "loan_servicing": 20,
+          "other": 3
+        },
+        "cost": 57.0,
+        "errors": 52,
+        "examples": 109
+      }
+    }
+  },
+  "reasons": [],
+  "regression": null,
+  "release_id": "m2-self",
+  "thresholds": {
+    "allow_regression_set_losses": 0,
+    "costly_class_min_cost": 3,
+    "max_costly_class_error_increase": 2,
+    "max_weighted_cost_increase": 0.005
+  },
+  "weighted_cost": {
+    "baseline": 0.465005931198102,
+    "candidate": 0.465005931198102
+  }
+}
