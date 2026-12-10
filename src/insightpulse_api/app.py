@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import asyncio
+import hashlib
 import os
+import random
 import threading
 import uuid
 from collections import defaultdict, deque
@@ -28,6 +31,19 @@ API_VERSION = "1.0.0"
 MAX_TRACKED_CLIENTS = 10_000
 
 
+def _fault(spec: str | None) -> tuple[str, float] | None:
+    """Test-only fault injection for canary drills: FAULT=errors:<rate 0-1> or FAULT=latency:<ms>."""
+    if not spec:
+        return None
+    kind, _, value = spec.partition(":")
+    if kind not in ("errors", "latency"):
+        raise ValueError(f"unsupported FAULT {spec!r}")
+    amount = float(value)
+    if kind == "errors" and not 0 <= amount <= 1:
+        raise ValueError("FAULT=errors rate must be within 0..1")
+    return kind, amount
+
+
 def create_app(database_path: Path | None = None, model_path: Path | None = None) -> FastAPI:
     repository = Repository(database_path or Path(os.getenv("INSIGHTPULSE_DB", "artifacts/insightpulse.db")))
     model = ModelService(model_path)
@@ -36,6 +52,11 @@ def create_app(database_path: Path | None = None, model_path: Path | None = None
     request_windows: dict[str, deque[float]] = defaultdict(deque)
     rate_lock = threading.Lock()
     rate_limit = int(os.getenv("INSIGHTPULSE_RATE_LIMIT_PER_MINUTE", "120"))  # 0 disables
+    release_id = os.getenv("INSIGHTPULSE_RELEASE_ID", "unreleased")
+    aspect_path = model_path or os.getenv("INSIGHTPULSE_ASPECT_MODEL_PATH")
+    model_sha256 = (hashlib.sha256(Path(aspect_path).read_bytes()).hexdigest()
+                    if aspect_path and Path(aspect_path).is_file() else None)
+    fault = _fault(os.getenv("FAULT"))
     app = FastAPI(title="InsightPulse API", version=API_VERSION, docs_url="/docs")
     app.state.repository, app.state.model = repository, model
     app.add_middleware(
@@ -63,12 +84,19 @@ def create_app(database_path: Path | None = None, model_path: Path | None = None
                     return JSONResponse(status_code=429, content={"detail": "rate limit exceeded"}, headers={"X-Request-ID": request_id})
                 window.append(now)
         started = monotonic()
+        if fault and request.url.path.startswith("/api/v1/analyze"):
+            if fault[0] == "latency":
+                await asyncio.sleep(fault[1] / 1000)
+            elif random.random() < fault[1]:
+                return JSONResponse(status_code=500, content={"detail": "injected fault"},
+                                    headers={"X-Request-ID": request_id, "X-Model-Release": release_id})
         response = await call_next(request)
         # Label by route template (/api/v1/jobs/{job_id}), not the concrete path,
         # so per-ID requests do not create unbounded metric series.
         route = getattr(request.scope.get("route"), "path", "other")
         metrics.observe_request(request.method, route, response.status_code, monotonic() - started)
         response.headers["X-Request-ID"] = request_id
+        response.headers["X-Model-Release"] = release_id
         response.headers["X-Process-Time-Ms"] = f"{(monotonic() - started) * 1000:.2f}"
         return response
 
@@ -90,6 +118,10 @@ def create_app(database_path: Path | None = None, model_path: Path | None = None
     @app.get("/health", response_model=HealthResponse, tags=["operations"])
     def health() -> dict:
         return {"status": "ok", "api_version": API_VERSION, "model_version": model.version}
+
+    @app.get("/release/current", tags=["operations"])
+    def current_release() -> dict:
+        return {"release_id": release_id, "model_sha256": model_sha256}
 
     @app.get("/ready", tags=["operations"])
     def ready() -> dict:

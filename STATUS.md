@@ -60,3 +60,7 @@ Next: M4 (trap candidate and audit protocol). That needs the 600-label human aud
 Verified December 10, 2026 on Docker Desktop (macOS, Apple silicon). Three consecutive runs passed all 8 checks: 80 analyses, 15 corrections, a review queue of 23. Last run: backup 0.44 s, restore to ready 4.27 s, image build 53 s (the earlier runs took 3.13–4.43 s to restore). These are single-host Docker timings for a small seeded database, not production RTO/RPO figures. reports/restore-drill.json holds the last run. `make test`: Python 53 OK, JS 5/5.
 
 Not covered: corrupted-backup and schema-mismatch drills (the Cloud DR spec), backups on a schedule, and off-host storage.
+
+## Release endpoint for the canary (SPEC-01 interface)
+
+`GET /release/current` → `{release_id, model_sha256}`, where release_id comes from INSIGHTPULSE_RELEASE_ID (default "unreleased") and the sha256 is of the aspect model file. Every response carries `X-Model-Release`. `FAULT=errors:<rate>` or `FAULT=latency:<ms>` is test-only fault injection for canary drills; it applies only to /api/v1/analyze* and is off unless set. `make test`: Python 57 OK, JS 5/5.
