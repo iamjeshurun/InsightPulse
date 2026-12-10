@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
-from insightpulse_api.app import _fault, create_app
+from insightpulse_api.app import _fault, _fault_hit, create_app
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -39,6 +39,17 @@ class ReleaseApiTests(unittest.TestCase):
         r = c.post("/api/v1/analyze", json={"text": "my card was charged twice"})
         self.assertEqual((r.status_code, r.headers["X-Model-Release"]), (500, "bad"))
         self.assertEqual(c.get("/health").status_code, 200)
+
+    def test_seeded_faults_depend_only_on_seed_and_request_id(self):
+        ids = [f"run-{i}" for i in range(2000)]
+        a = [_fault_hit(0.2, "7", i) for i in ids]
+        self.assertEqual(a, [_fault_hit(0.2, "7", i) for i in ids])
+        self.assertNotEqual(a, [_fault_hit(0.2, "8", i) for i in ids])
+        self.assertAlmostEqual(sum(a) / len(a), 0.2, delta=0.03)
+        c = self.client(FAULT="errors:0.5", FAULT_SEED="7")
+        codes = [c.post("/api/v1/analyze", json={"text": "my card was charged twice"},
+                        headers={"X-Request-ID": f"run-{i}"}).status_code for i in range(20)]
+        self.assertEqual([code == 500 for code in codes], [_fault_hit(0.5, "7", f"run-{i}") for i in range(20)])
 
     def test_fault_parsing(self):
         self.assertIsNone(_fault(None))

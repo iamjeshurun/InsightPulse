@@ -31,6 +31,15 @@ API_VERSION = "1.0.0"
 MAX_TRACKED_CLIENTS = 10_000
 
 
+def _fault_hit(rate: float, seed: str | None, request_id: str) -> bool:
+    """With FAULT_SEED, whether a request fails depends only on (seed, X-Request-ID), so paired
+    replays that send the same request IDs see exactly the same faults. Otherwise it is random."""
+    if seed is None:
+        return random.random() < rate
+    digest = hashlib.sha256(f"{seed}:{request_id}".encode()).digest()
+    return int.from_bytes(digest[:8], "big") / 2**64 < rate
+
+
 def _fault(spec: str | None) -> tuple[str, float] | None:
     """Test-only fault injection for canary drills: FAULT=errors:<rate 0-1> or FAULT=latency:<ms>."""
     if not spec:
@@ -57,6 +66,7 @@ def create_app(database_path: Path | None = None, model_path: Path | None = None
     model_sha256 = (hashlib.sha256(Path(aspect_path).read_bytes()).hexdigest()
                     if aspect_path and Path(aspect_path).is_file() else None)
     fault = _fault(os.getenv("FAULT"))
+    fault_seed = os.getenv("FAULT_SEED")
     # Render's proxies append to X-Forwarded-For but keep whatever the client sent,
     # so only the entries they added can be trusted. Counting from the right, entry
     # number `proxy_hops` is the visitor's address. Render adds three (measured
@@ -101,7 +111,7 @@ def create_app(database_path: Path | None = None, model_path: Path | None = None
         if fault and request.url.path.startswith("/api/v1/analyze"):
             if fault[0] == "latency":
                 await asyncio.sleep(fault[1] / 1000)
-            elif random.random() < fault[1]:
+            elif _fault_hit(fault[1], fault_seed, request_id):
                 return JSONResponse(status_code=500, content={"detail": "injected fault"},
                                     headers={"X-Request-ID": request_id, "X-Model-Release": release_id})
         response = await call_next(request)

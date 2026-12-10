@@ -64,3 +64,7 @@ Not covered: corrupted-backup and schema-mismatch drills (the Cloud DR spec), ba
 ## Release endpoint for the canary (SPEC-01 interface)
 
 `GET /release/current` → `{release_id, model_sha256}`, where release_id comes from INSIGHTPULSE_RELEASE_ID (default "unreleased") and the sha256 is of the aspect model file. Every response carries `X-Model-Release`. `FAULT=errors:<rate>` or `FAULT=latency:<ms>` is test-only fault injection for canary drills; it applies only to /api/v1/analyze* and is off unless set. `make test`: Python 57 OK, JS 5/5.
+
+## Seeded canary faults
+
+With `FAULT_SEED` set, whether a request hits `FAULT=errors:<rate>` depends only on (seed, X-Request-ID). Paired canary replays that send the same request IDs therefore see exactly the same faults. Without a seed the fault is random, as before. `make test`: Python 62 OK, JS 5/5.
