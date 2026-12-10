@@ -4,6 +4,8 @@ Commands (run from the repository root):
   python -m gate evaluate --baseline M --candidate M --out reports/<release_id>.json [--expect pass|block]
   python -m gate damage --flip fraud_security --to other --out artifacts/candidates/x.joblib
   python -m gate build-regression --database insightpulse.db --out gate/regression_set.jsonl
+  python -m gate release --id r001 --baseline M --candidate M      (writes releases/r001.json + reports/r001.json)
+  python -m gate rerun --release releases/r001.json                (re-derives the report; must match)
 
 Evaluation data: the frozen held-out split recorded in gate/baseline_split.json (only if the local
 files match the record) plus gate/regression_set.jsonl (adjudicated review-queue corrections).
@@ -243,6 +245,88 @@ def build_regression(database: Path, out: Path) -> dict[str, Any]:
     return {"out": str(out), "items": len(items)}
 
 
+# ---------------------------------------------------------------- release records (M3)
+
+RELEASES = Path("releases")
+VOLATILE = ("created_at",)  # the only report fields allowed to differ on rerun
+
+
+def _input(path: Path) -> dict[str, str]:
+    return {"path": str(path), "sha256": sha256_bytes(path.read_bytes()) if path.exists() else None}
+
+
+def _git_commit() -> str:
+    import subprocess
+
+    try:
+        return subprocess.check_output(["git", "rev-parse", "HEAD"], text=True, stderr=subprocess.DEVNULL).strip()
+    except (OSError, subprocess.CalledProcessError):
+        return "unknown"
+
+
+def record_release(release_id: str, baseline: Path, candidate: Path, *, record: Path, regression: Path,
+                   cost_path: Path, releases: Path = RELEASES, reports: Path = Path("reports")) -> dict[str, Any]:
+    """Evaluate once and write the report plus everything needed to rerun it."""
+    target = releases / f"{release_id}.json"
+    if target.exists():
+        raise FileExistsError(f"{target} already exists; release records are immutable")
+    report = evaluate(baseline, candidate, record=record, regression=regression, cost_path=cost_path, release_id=release_id)
+    report_path = reports / f"{release_id}.json"
+    reports.mkdir(parents=True, exist_ok=True)
+    report_path.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    spec = {
+        "release_id": release_id,
+        "recorded_at": report["created_at"],
+        "git_commit": _git_commit(),
+        "inputs": {
+            "baseline": _input(baseline),
+            "candidate": _input(candidate),
+            "cost_matrix": _input(cost_path),
+            "baseline_record": _input(record),
+            "regression_set": _input(regression),
+        },
+        "data_sha256": report["data_sha256"],
+        "test_split": report["data"]["frozen_split"],
+        "env": report["env"],
+        "decision": report["decision"],
+        "report": {"path": str(report_path)},
+        "rerun": f"python -m gate rerun --release {target}",
+    }
+    releases.mkdir(parents=True, exist_ok=True)
+    target.write_text(json.dumps(spec, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    return spec
+
+
+def _diff(a: Any, b: Any, path: str = "") -> list[str]:
+    if isinstance(a, dict) and isinstance(b, dict):
+        out: list[str] = []
+        for key in sorted(set(a) | set(b)):
+            if not path and key in VOLATILE:
+                continue
+            out += _diff(a.get(key), b.get(key), f"{path}.{key}" if path else key)
+        return out
+    return [] if a == b else [f"{path}: {a!r} != {b!r}"]
+
+
+def rerun_release(release_file: Path, out: Path | None = None) -> dict[str, Any]:
+    spec = json.loads(release_file.read_text(encoding="utf-8"))
+    inputs = spec["inputs"]
+    drift = [f"{name}: {info['path']} sha256 {_input(Path(info['path']))['sha256']} != recorded {info['sha256']}"
+             for name, info in inputs.items() if _input(Path(info["path"]))["sha256"] != info["sha256"]]
+    if drift:
+        return {"release_id": spec["release_id"], "reproduced": False, "input_drift": drift, "differences": []}
+    report = evaluate(Path(inputs["baseline"]["path"]), Path(inputs["candidate"]["path"]),
+                      record=Path(inputs["baseline_record"]["path"]), regression=Path(inputs["regression_set"]["path"]),
+                      cost_path=Path(inputs["cost_matrix"]["path"]), release_id=spec["release_id"])
+    out = out or Path(spec["report"]["path"]).with_suffix(".rerun.json")
+    out.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    original = json.loads(Path(spec["report"]["path"]).read_text(encoding="utf-8"))
+    differences = _diff(original, report)
+    return {"release_id": spec["release_id"], "reproduced": not differences, "input_drift": [],
+            "differences": differences, "decision": report["decision"], "rerun_report": str(out),
+            "ignored_fields": list(VOLATILE)}
+
+
 def main(argv: Iterable[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="python -m gate", description="InsightPulse release gate")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -268,7 +352,27 @@ def main(argv: Iterable[str] | None = None) -> None:
     br.add_argument("--database", required=True, type=Path)
     br.add_argument("--out", type=Path, default=REGRESSION_SET)
 
+    rl = sub.add_parser("release")
+    rl.add_argument("--id", required=True)
+    rl.add_argument("--baseline", required=True, type=Path)
+    rl.add_argument("--candidate", required=True, type=Path)
+    rl.add_argument("--record", type=Path, default=baseline_check.RECORD)
+    rl.add_argument("--regression-set", type=Path, default=REGRESSION_SET)
+    rl.add_argument("--cost-matrix", type=Path, default=COST_MATRIX)
+
+    rr = sub.add_parser("rerun")
+    rr.add_argument("--release", required=True, type=Path)
+
     args = parser.parse_args(list(argv) if argv is not None else None)
+    if args.command == "release":
+        spec = record_release(args.id, args.baseline, args.candidate, record=args.record,
+                              regression=args.regression_set, cost_path=args.cost_matrix)
+        print(json.dumps({k: spec[k] for k in ("release_id", "decision", "rerun")}, indent=2))
+        return
+    if args.command == "rerun":
+        result = rerun_release(args.release)
+        print(json.dumps(result, indent=2))
+        raise SystemExit(0 if result["reproduced"] else 1)
     if args.command == "damage":
         print(json.dumps(damage(args.train, args.out, args.flip, args.to, args.seed)))
         return
