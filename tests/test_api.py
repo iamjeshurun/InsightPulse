@@ -1,3 +1,4 @@
+import os
 import tempfile
 import unittest
 import uuid
@@ -12,7 +13,8 @@ from insightpulse_api.app import create_app
 class ApiTests(unittest.TestCase):
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory()
-        self.client = TestClient(create_app(Path(self.temporary.name) / "test.db"))
+        with patch.dict("os.environ", {"INSIGHTPULSE_PUBLIC_RECORDS": "true"}):
+            self.client = TestClient(create_app(Path(self.temporary.name) / "test.db"))
 
     def tearDown(self):
         self.client.close()
@@ -93,6 +95,60 @@ class ApiTests(unittest.TestCase):
                 codes = [client.get("/health").status_code for _ in range(5)]
         self.assertEqual(codes[:3], [200, 200, 200])
         self.assertEqual(codes[-1], 429)
+
+    def test_rate_limit_ignores_client_supplied_forwarded_addresses(self):
+        env = {"INSIGHTPULSE_RATE_LIMIT_PER_MINUTE": "3", "INSIGHTPULSE_TRUSTED_PROXY_HOPS": "1"}
+        with patch.dict("os.environ", env):
+            with TestClient(create_app(Path(self.temporary.name) / "spoof.db")) as client:
+                # The client controls everything left of the address our proxy appended.
+                codes = [
+                    client.get("/health", headers={"X-Forwarded-For": f"10.9.9.{n}, 198.51.100.7"}).status_code
+                    for n in range(5)
+                ]
+                other_visitor = client.get("/health", headers={"X-Forwarded-For": "203.0.113.8"}).status_code
+        self.assertEqual(codes, [200, 200, 200, 429, 429])
+        self.assertEqual(other_visitor, 200)
+
+    def test_render_deployments_trust_its_three_proxies(self):
+        with patch.dict("os.environ", {"RENDER": "true", "INSIGHTPULSE_RATE_LIMIT_PER_MINUTE": "2"}):
+            with TestClient(create_app(Path(self.temporary.name) / "render.db")) as client:
+                proxies = "10.0.0.1, 10.0.0.2"
+                codes = [
+                    client.get("/health", headers={"X-Forwarded-For": f"6.6.6.{n}, 198.51.100.7, {proxies}"}).status_code
+                    for n in range(3)
+                ]
+        self.assertEqual(codes, [200, 200, 429])
+
+    def test_failed_job_reports_the_records_it_saved(self):
+        model = self.client.app.state.model
+        original = model.predict_with_shadow
+        calls = []
+
+        def fail_on_second(texts):
+            calls.append(texts)
+            if len(calls) == 2:
+                raise RuntimeError("model crashed")
+            return original(texts)
+
+        records = {"records": [{"text": "Refund never arrived."}, {"text": "Card was declined."}, {"text": "Thanks!"}]}
+        with patch.object(model, "predict_with_shadow", side_effect=fail_on_second):
+            job = self.client.post("/api/v1/jobs", json=records).json()
+        current = self.client.get(f"/api/v1/jobs/{job['id']}").json()
+        self.assertEqual((current["status"], current["completed"]), ("failed", 1))
+        self.assertIn("model crashed", current["error"])
+
+    def test_stored_analyses_are_unlisted_by_default(self):
+        with patch.dict("os.environ"):
+            os.environ.pop("INSIGHTPULSE_PUBLIC_RECORDS", None)
+            with TestClient(create_app(Path(self.temporary.name) / "private.db")) as client:
+                analysis = client.post("/api/v1/analyze", json={"text": "My account number is on the statement."}).json()
+                self.assertEqual(client.get("/api/v1/analyses").status_code, 404)
+                self.assertEqual(client.get(f"/api/v1/analyses/{analysis['id']}").status_code, 404)
+                feedback = client.post(
+                    "/api/v1/feedback",
+                    json={"analysis_id": analysis["id"], "task": "aspect", "corrected_label": "other"},
+                )
+                self.assertEqual(feedback.status_code, 201)
 
     def test_compiled_dashboard_can_be_served(self):
         frontend = Path(self.temporary.name) / "frontend"
