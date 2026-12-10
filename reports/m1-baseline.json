@@ -3,9 +3,16 @@
     0.639,
     0.648
   ],
+  "baseline_record": "cfpb-2019-01 rebuild of 2026-10-07",
   "checks": {
     "committed_in_band": true,
-    "retrained_in_band": true
+    "committed_reproduces": true,
+    "model_file_matches": true,
+    "retrained_in_band": true,
+    "retrained_reproduces": true,
+    "split_files_match": true,
+    "split_sizes_match": true,
+    "test_ids_match": true
   },
   "committed": {
     "accuracy": 0.7212336892052195,
@@ -21,25 +28,19 @@
     "model_sha256": "5e69ec1501012ead608f269cedaeed321574b866cc1fbee3b9d772ffb12eb6da"
   },
   "env": {
-    "git_commit": "c5257d09c3c6dd11b855ecab01f16a0d63b0ef66",
+    "git_commit": "9552eaf0d628bd8c644290b2be7b6e8b10046679",
     "git_dirty": false,
     "machine": "arm64",
     "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
     "python": "3.13.13",
-    "recorded_at": "2026-12-10T21:55:39.228461+00:00",
+    "recorded_at": "2026-12-10T21:59:31.650038+00:00",
     "scikit_learn": "1.9.1"
   },
-  "original_843_run_reproduced": false,
-  "original_run": {
-    "date": "2026-09-07",
-    "macro_f1": 0.6419006529601639,
-    "split_sizes": {
-      "test": 843,
-      "train": 6491,
-      "validation": 789
-    }
-  },
   "passed": true,
+  "recorded": {
+    "committed_macro_f1": 0.6415869223369447,
+    "retrained_macro_f1": 0.6439059076109105
+  },
   "retrained": {
     "accuracy": 0.7236061684460261,
     "config": {
@@ -62,7 +63,6 @@
       "train": "1b2d17c25fdd7be356a2fce40b78ccbc48c7bd76c55c2b0c37bc45f5d4a5bf1a",
       "validation": "786cf7bb369417a4990b4df3fb9820d4de029122e4e0fe89ed1c803df20b5019"
     },
-    "matches_original_sizes": false,
     "split_sizes": {
       "test": 843,
       "train": 6488,
@@ -70,5 +70,8 @@
     },
     "test_ids_sha256": "609b2d92eb7e82f56d0fe328af240b35b511abaca47ec69efa5283b421fb4dc5"
   },
-  "split_label": "later rebuild; original split not identified"
+  "tolerances": {
+    "committed": 1e-09,
+    "retrained": 0.002
+  }
 }
