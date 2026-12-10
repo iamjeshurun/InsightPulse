@@ -1,4 +1,4 @@
-.PHONY: install test build run observability load-test m1 m2 m3
+.PHONY: install test build run observability load-test m1 m2 m3 restore-drill
 install:
 	python -m pip install -e '.[test]'
 	cd frontend && npm ci
@@ -32,3 +32,8 @@ m2:
 RELEASE ?= r001
 m3:
 	python -m gate rerun --release releases/$(RELEASE).json
+
+# Day 5: back up a seeded deployment (SQLite online backup, models, config), destroy it, restore into a
+# clean container and volume, verify correction IDs, queue state and predictions. Needs Docker.
+restore-drill:
+	python scripts/restore_drill.py

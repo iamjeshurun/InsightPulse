@@ -52,3 +52,11 @@ Verified December 10, 2026: `make m3 RELEASE=r001` gives `reproduced: true, diff
 Limits: env is part of the compared report, so a rerun with a different Python or scikit-learn, or on another OS, shows up as a difference rather than passing silently. That is why m3 is not in CI. r001 is a self-gate that establishes the shipped model as the first release; a candidate-versus-baseline release is M4's trap candidate.
 
 Next: M4 (trap candidate and audit protocol). That needs the 600-label human audit before any claim.
+
+## Day 5 · restore drill: done
+
+`make restore-drill` (scripts/restore_drill.py, Docker) builds the image and starts a source container on a fresh volume. It seeds that container through the public API with analyses of the first 80 frozen-split complaints, plus 15 aspect corrections (the CFPB issue-field label for the first 15 the model got wrong). The backup step takes a SQLite online backup of the live database, the served model files and the INSIGHTPULSE_* config, and writes a sha256 manifest. The drill then deletes the source container and volume and restores into a new container and volume from the backup alone, with models mounted from the backup. It checks: integrity_check; identical analysis IDs, predictions and model version; identical correction rows and correction-ID digest; identical continuous-eval agreement; identical review-queue size (aspect confidence below 0.40); and that re-analysing the same texts reproduces the stored predictions exactly. continuous_eval's report now includes `feedback_ids_sha256`; it is null for older feedback tables that have no id column, and the CLI is otherwise unchanged.
+
+Verified December 10, 2026 on Docker Desktop (macOS, Apple silicon). Three consecutive runs passed all 8 checks: 80 analyses, 15 corrections, a review queue of 23. Last run: backup 0.44 s, restore to ready 4.27 s, image build 53 s (the earlier runs took 3.13–4.43 s to restore). These are single-host Docker timings for a small seeded database, not production RTO/RPO figures. reports/restore-drill.json holds the last run. `make test`: Python 53 OK, JS 5/5.
+
+Not covered: corrupted-backup and schema-mismatch drills (the Cloud DR spec), backups on a schedule, and off-host storage.

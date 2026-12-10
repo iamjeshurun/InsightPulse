@@ -1,0 +1,50 @@
+{
+  "backup_manifest": {
+    "config.json": "ef2ccacfda4dcfd039833a28951faebba5bbe0927cfa720a3e53d1cba7f53a2a",
+    "insightpulse.db": "b49dc738fd42282fbff8274a643b1a42e1d668668d1e06cdd2ae6a4defb71fae",
+    "models/README.md": "cf40d0c95dae41f4e80e73bf4256fc2547a932685bf1c188f0d1f6e7a467d11d",
+    "models/cfpb-aspect.joblib": "5e69ec1501012ead608f269cedaeed321574b866cc1fbee3b9d772ffb12eb6da",
+    "models/cfpb-aspect.model_card.md": "c6e85d68a047995bc8f56977ecedf1b6bcf88f25b8d647bf3d987f18108909a7",
+    "models/dynasent-sentiment.joblib": "f399ce7329b12a20f129252f180ef317a56cd8e4302929316b2b916058e4985b",
+    "models/dynasent-sentiment.model_card.md": "7e27b5d37d3a8bb29924f38b53810e49838a9e34ca85fcb3bd71137254849c02"
+  },
+  "checks": {
+    "analysis_ids_and_predictions": true,
+    "continuous_eval_agreement": true,
+    "correction_ids_digest": true,
+    "correction_rows": true,
+    "integrity_ok": true,
+    "model_version": true,
+    "reanalysis_matches_stored": true,
+    "review_queue_size": true
+  },
+  "config": {
+    "INSIGHTPULSE_ASPECT_MODEL_PATH": "/app/models/cfpb-aspect.joblib",
+    "INSIGHTPULSE_DB": "/app/artifacts/insightpulse.db",
+    "INSIGHTPULSE_RATE_LIMIT_PER_MINUTE": "0",
+    "INSIGHTPULSE_REVIEW_THRESHOLD": "0.40",
+    "INSIGHTPULSE_SENTIMENT_MODEL_PATH": "/app/models/dynasent-sentiment.joblib"
+  },
+  "continuous_eval": {
+    "aspect": {
+      "agreement": 0.0,
+      "examples": 15
+    }
+  },
+  "correction_ids_sha256": "ac39f8cd693f025e5d833862269f8204a427134803bae80e1abec806fd5174c6",
+  "host": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+  "model_version": "sentiment:tfidf_logistic_regression@f399ce73+intent:lexicon+urgency:lexicon+aspect:tfidf_logistic_regression@5e69ec15",
+  "passed": true,
+  "run": "ca6d3613",
+  "seeded": {
+    "analyses": 80,
+    "corrections": 15,
+    "review_queue": 23
+  },
+  "started_at": "2026-12-10T22:23:20.260654+00:00",
+  "timings_s": {
+    "backup_s": 0.44,
+    "build_s": 53.26,
+    "restore_to_ready_s": 4.27
+  }
+}

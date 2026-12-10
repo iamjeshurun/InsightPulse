@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import sqlite3
 from collections import defaultdict
@@ -36,7 +37,16 @@ def evaluate_feedback(database: Path) -> dict[str, Any]:
     for row in rows:
         predicted = json.loads(row["predictions"])[row["task"]]["label"]
         by_task[row["task"]].append(predicted == row["corrected_label"])
-    return {"created_at": datetime.now(UTC).isoformat(), "examples": len(rows), "tasks": {task: {"examples": len(values), "agreement": sum(values) / len(values)} for task, values in sorted(by_task.items())}}
+    connection = sqlite3.connect(database)
+    try:
+        has_ids = any(col[1] == "id" for col in connection.execute("PRAGMA table_info(feedback)"))
+        feedback_ids = sorted(str(row[0]) for row in connection.execute("SELECT id FROM feedback")) if has_ids else None
+    finally:
+        connection.close()
+    return {"created_at": datetime.now(UTC).isoformat(), "examples": len(rows),
+            # Identity of the correction set, so a restored database can be checked against its source.
+            "feedback_ids_sha256": hashlib.sha256("\n".join(feedback_ids).encode()).hexdigest() if feedback_ids is not None else None,
+            "tasks": {task: {"examples": len(values), "agreement": sum(values) / len(values)} for task, values in sorted(by_task.items())}}
 
 
 def main() -> None:
