@@ -867,5 +867,6 @@
   "cfpb-3140255",
   "cfpb-3140302",
   "cfpb-3140395"
- ]
+ ],
+ "committed_test_path": "gate/data/cfpb-2019-01-test.jsonl"
 }

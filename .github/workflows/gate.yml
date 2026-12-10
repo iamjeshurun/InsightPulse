@@ -14,19 +14,17 @@ jobs:
       - run: pip install -e '.[test]'
       - name: Gate logic (synthetic pass/block end to end)
         run: python -m unittest tests.test_gate tests.test_baseline_check -v
-      - name: Gate the PR's aspect model against the base branch's
-        # The frozen CFPB split is Git-ignored, so CI scores only the committed regression set.
-        # "block" fails the job; "inconclusive" (no usable data) passes with a warning.
+      - name: Committed baseline passes against itself on the frozen 843-complaint split
         run: |
           mkdir -p reports
+          python -m gate evaluate --baseline models/cfpb-aspect.joblib --candidate models/cfpb-aspect.joblib \
+            --out reports/ci-self.json --expect pass
+      - name: Gate the PR's aspect model against the base branch's model
+        # Exit 0 only on "pass": "block" and "inconclusive" both fail the job.
+        run: |
           git show "origin/${{ github.base_ref }}:models/cfpb-aspect.joblib" > /tmp/base-aspect.joblib
-          set +e
           python -m gate evaluate --baseline /tmp/base-aspect.joblib --candidate models/cfpb-aspect.joblib \
             --out "reports/pr-${{ github.event.pull_request.number }}.json"
-          code=$?
-          set -e
-          if [ "$code" = 2 ]; then echo "::warning::Gate inconclusive: no usable evaluation data in CI"; exit 0; fi
-          exit $code
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: gate-report, path: reports/pr-*.json, if-no-files-found: ignore}
+        with: {name: gate-reports, path: reports/*.json, if-no-files-found: ignore}

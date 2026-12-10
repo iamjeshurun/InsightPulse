@@ -139,6 +139,21 @@ class EndToEndTests(unittest.TestCase):
         self.assertEqual(report["decision"], "inconclusive")
         self.assertFalse(report["data"]["frozen_split"]["used"])
 
+    def test_committed_test_copy_is_used_when_local_split_is_absent(self):
+        rec = json.loads(self.record.read_text())
+        copy = self.root / "committed-test.jsonl"
+        copy.write_bytes((Path(rec["data_dir"]) / "test.jsonl").read_bytes())
+        moved = self.root / "moved.json"
+        moved.write_text(json.dumps({**rec, "data_dir": str(self.root / "absent"), "committed_test_path": str(copy)}))
+        report = gate.evaluate(self.baseline, self.damaged, record=moved, regression=self.root / "none.jsonl",
+                               cost_path=ROOT / "gate/cost_matrix.yaml", release_id="t")
+        self.assertEqual(report["data"]["frozen_split"]["source"], str(copy))
+        self.assertEqual(report["decision"], "block")
+        copy.write_bytes(copy.read_bytes() + b"\n" + copy.read_bytes().splitlines(keepends=True)[0])
+        tampered = gate.evaluate(self.baseline, self.baseline, record=moved, regression=self.root / "none.jsonl",
+                                 cost_path=ROOT / "gate/cost_matrix.yaml", release_id="t")
+        self.assertEqual(tampered["decision"], "inconclusive")
+
     def test_regression_set_built_from_review_queue_feeds_the_gate(self):
         db = self.root / "feedback.db"
         con = sqlite3.connect(db)
@@ -158,6 +173,16 @@ class EndToEndTests(unittest.TestCase):
         self.assertEqual((item["gold_label"], item["source"], item["adjudicated_at"]), ("fraud_security", "review_queue", "2026-12-02"))
         report = self.run_gate(self.damaged, regression=out)
         self.assertEqual(report["regression"]["losses"], ["fb-1"])
+
+
+class CommittedSplitTests(unittest.TestCase):
+    def test_committed_test_file_matches_the_frozen_record(self):
+        record = baseline_check.load_record(ROOT / "gate/baseline_split.json")
+        path = ROOT / record["committed_test_path"]
+        self.assertEqual(baseline_check.sha256(path), record["file_sha256"]["test"])
+        rows = gate.read_jsonl(path)
+        self.assertEqual(len(rows), record["split_sizes"]["test"])
+        self.assertEqual(baseline_check.ids_digest([r["id"] for r in rows]), record["test_ids_sha256"])
 
 
 if __name__ == "__main__":
