@@ -130,28 +130,32 @@ def read_jsonl(path: Path) -> list[dict[str, Any]]:
 def frozen_split(record_path: Path) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     """The recorded held-out test split, or nothing if no copy matches the record.
 
-    Prefers the full local split (all three files must match); otherwise uses the committed copy of
-    the test file, which must match the recorded test-file hash and test-ID digest.
+    Prefers the committed copy of the test file (same path on every machine, so release reports
+    rerun identically anywhere); falls back to the full local split. Either must match the record.
     """
     record = baseline_check.load_record(record_path)
-    data_dir = Path(record["data_dir"])
     status: dict[str, Any] = {"record": str(record_path), "name": record["name"], "test_ids_sha256": record["test_ids_sha256"]}
-    why = f"{data_dir} not present (Git-ignored)"
-    if all((data_dir / f"{n}.jsonl").exists() for n in baseline_check.SPLITS):
-        identity = baseline_check.split_identity(data_dir)
-        if identity["file_sha256"] == record["file_sha256"] and identity["test_ids_sha256"] == record["test_ids_sha256"]:
-            return read_jsonl(data_dir / "test.jsonl"), {**status, "used": True, "source": str(data_dir / "test.jsonl")}
-        why = "local split differs from the recorded baseline"
+    why: list[str] = []
     committed = record.get("committed_test_path")
     if committed:
-        path = record_path.parent.parent / committed if not Path(committed).is_absolute() else Path(committed)
+        path = Path(committed) if Path(committed).is_absolute() else record_path.parent.parent / committed
         if path.exists():
             rows = read_jsonl(path)
             ids = baseline_check.ids_digest([str(r["id"]) for r in rows])
             if baseline_check.sha256(path) == record["file_sha256"]["test"] and ids == record["test_ids_sha256"]:
                 return rows, {**status, "used": True, "source": committed}
-            why += "; committed test copy differs from the record"
-    return [], {**status, "used": False, "why": why}
+            why.append("committed test copy differs from the record")
+        else:
+            why.append(f"{committed} missing")
+    data_dir = Path(record["data_dir"])
+    if all((data_dir / f"{n}.jsonl").exists() for n in baseline_check.SPLITS):
+        identity = baseline_check.split_identity(data_dir)
+        if identity["file_sha256"] == record["file_sha256"] and identity["test_ids_sha256"] == record["test_ids_sha256"]:
+            return read_jsonl(data_dir / "test.jsonl"), {**status, "used": True, "source": str(data_dir / "test.jsonl")}
+        why.append("local split differs from the recorded baseline")
+    else:
+        why.append(f"{data_dir} not present (Git-ignored)")
+    return [], {**status, "used": False, "why": "; ".join(why)}
 
 
 def regression_items(path: Path) -> list[dict[str, Any]]:
