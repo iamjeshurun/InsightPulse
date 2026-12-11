@@ -1,0 +1,52 @@
+{
+  "backups_tried": [
+    {
+      "backup": "b2",
+      "mismatched_files": [
+        "insightpulse.db"
+      ],
+      "verified": false
+    },
+    {
+      "backup": "b1",
+      "mismatched_files": [],
+      "verified": true
+    }
+  ],
+  "checks": {
+    "analyses_match_b1": true,
+    "corrections_match_b1": true,
+    "corrupt_backup_refused": true,
+    "fell_back_to_b1": true,
+    "integrity_ok": true,
+    "model_version_matches": true,
+    "naive_restore_is_unsafe": true,
+    "review_queue_matches_b1": true
+  },
+  "lost_vs_newest": {
+    "analyses": 40,
+    "correction_ids": [
+      "55ee4171-9707-4994-be88-662cb3954d80",
+      "90a03fd4-3f2f-44a6-895d-da421aa2c44c",
+      "f390804c-18d6-48d3-b4c4-771decd3f416",
+      "f63e8170-3046-4949-847d-c844747c65fe",
+      "e8cf9647-9a91-4a10-a227-3e8629f01aaf",
+      "2c25b983-7b27-4109-ba58-0ac25a42a332",
+      "9f3b84fe-4288-4116-93a5-bb010ec8566b"
+    ],
+    "corrections": 7
+  },
+  "naive_restore_of_corrupt_backup": {
+    "analytics_endpoint": "failed: HTTP Error 500: Internal Server Error",
+    "api_ready": true,
+    "integrity_check": "*** in database main ***\nTree 2 page 40: btreeInitPage() returns error code 11"
+  },
+  "passed": true,
+  "restored_from": "b1",
+  "run": "0d030314",
+  "started_at": "2026-12-11T14:18:08.315265+00:00",
+  "timings_s": {
+    "build_s": 2.18,
+    "detect_and_restore_s": 6.08
+  }
+}
