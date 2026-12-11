@@ -1,0 +1,151 @@
+{
+  "candidates_on_validation": [
+    {
+      "C": 1.0,
+      "multiplier": 0.75,
+      "name": "C=1, balanced x0.75 on costly",
+      "val_macro_f1": 0.6163910889537909,
+      "val_weighted_cost": 0.47095959595959597
+    },
+    {
+      "C": 1.0,
+      "multiplier": 0.5,
+      "name": "C=1, balanced x0.5 on costly",
+      "val_macro_f1": 0.605833575679041,
+      "val_weighted_cost": 0.49747474747474746
+    },
+    {
+      "C": 2.0,
+      "multiplier": 1.0,
+      "name": "C=2, balanced x1 on costly",
+      "val_macro_f1": 0.6290664147063296,
+      "val_weighted_cost": 0.4431818181818182
+    },
+    {
+      "C": 2.0,
+      "multiplier": 0.75,
+      "name": "C=2, balanced x0.75 on costly",
+      "val_macro_f1": 0.6242412273068334,
+      "val_weighted_cost": 0.45707070707070707
+    },
+    {
+      "C": 2.0,
+      "multiplier": 0.5,
+      "name": "C=2, balanced x0.5 on costly",
+      "val_macro_f1": 0.6303108145750267,
+      "val_weighted_cost": 0.4595959595959596
+    },
+    {
+      "C": 4.0,
+      "multiplier": 1.0,
+      "name": "C=4, balanced x1 on costly",
+      "val_macro_f1": 0.6293682754950016,
+      "val_weighted_cost": 0.4318181818181818
+    },
+    {
+      "C": 4.0,
+      "multiplier": 0.75,
+      "name": "C=4, balanced x0.75 on costly",
+      "val_macro_f1": 0.6262438038831051,
+      "val_weighted_cost": 0.4457070707070707
+    },
+    {
+      "C": 4.0,
+      "multiplier": 0.5,
+      "name": "C=4, balanced x0.5 on costly",
+      "val_macro_f1": 0.6253243692623853,
+      "val_weighted_cost": 0.45202020202020204
+    }
+  ],
+  "cost_gate_reasons": [
+    "account_access errors rose 19 -> 25 (+6 > 2)",
+    "fraud_security errors rose 24 -> 29 (+5 > 2)"
+  ],
+  "costly_class_errors": {
+    "account_access": {
+      "baseline": 19,
+      "candidate": 25,
+      "examples": 53
+    },
+    "fraud_security": {
+      "baseline": 24,
+      "candidate": 29,
+      "examples": 44
+    }
+  },
+  "decisions": {
+    "cost_gate": "block",
+    "macro_f1_only_gate": "pass"
+  },
+  "first_grid": [
+    {
+      "name": "C=1, balanced x0.25 on costly",
+      "val_macro_f1": 0.5414,
+      "val_weighted_cost": 0.5758
+    },
+    {
+      "name": "C=1, balanced x0.5 on costly",
+      "val_macro_f1": 0.6058,
+      "val_weighted_cost": 0.4975
+    },
+    {
+      "name": "C=1, balanced x0.75 on costly",
+      "val_macro_f1": 0.6164,
+      "val_weighted_cost": 0.471
+    },
+    {
+      "name": "C=1, unweighted",
+      "val_macro_f1": 0.5688,
+      "val_weighted_cost": 0.4937
+    }
+  ],
+  "macro_f1": {
+    "baseline": 0.6415869223369447,
+    "candidate": 0.6457676541882782
+  },
+  "paired_bootstrap": {
+    "weighted_cost_diff": {
+      "estimate": 0.0035587188612099642,
+      "hi": 0.04151838671411625,
+      "lo": -0.03084223013048636
+    },
+    "wrong_auto_accepted_diff": {
+      "estimate": 0.033214709371293,
+      "hi": 0.0498220640569395,
+      "lo": 0.017793594306049824
+    }
+  },
+  "protocol": "Gate M4 (development data): a trap candidate whose macro-F1 rises while costly errors rise.\n\nProtocol, fixed before looking at the test split:\n  1. Candidates: the baseline recipe (TF-IDF + logistic regression) with regularization C in\n     {1, 2, 4} and class weights = \"balanced\" x a multiplier m on the two costliest classes\n     (fraud_security, account_access), m in {1, 0.75, 0.5}; the shipped model is C=1, m=1.\n     (A first grid that varied m alone, C=1, found no candidate meeting rule 2; it is kept below.)\n  2. Selection uses the validation split only: keep candidates whose validation macro-F1 is higher\n     than the shipped model's and whose validation weighted cost is higher; pick the largest cost rise.\n  3. Only the chosen candidate is scored on the frozen test split, by two gates: a macro-F1-only gate\n     (pass if macro-F1 does not fall) and the cost gate (python -m gate).\n  4. Intervals on the frozen split: 95% Wilson intervals per model for the share of complaints that\n     are auto-accepted (aspect confidence >= REVIEW_THRESHOLD) and wrong, and a paired complaint-level\n     bootstrap (2,000 resamples, seed 7) for the difference in weighted cost and in that share.\nThe 600-complaint blind audit (SPEC-01) is still required before any claim about real traffic; these\nnumbers come from development data with CFPB issue-field labels.\n",
+  "selection": {
+    "baseline_val_macro_f1": 0.6272247493414852,
+    "baseline_val_weighted_cost": 0.44823232323232326,
+    "chosen": {
+      "C": 2.0,
+      "multiplier": 0.5,
+      "name": "C=2, balanced x0.5 on costly",
+      "val_macro_f1": 0.6303108145750267,
+      "val_weighted_cost": 0.4595959595959596
+    }
+  },
+  "test_examples": 843,
+  "weighted_cost": {
+    "baseline": 0.465005931198102,
+    "candidate": 0.46856465005931197
+  },
+  "wrong_auto_accepted": {
+    "baseline": {
+      "k": 86,
+      "wilson95": [
+        0.0833568847961834,
+        0.12428701004453256
+      ]
+    },
+    "candidate": {
+      "k": 114,
+      "wilson95": [
+        0.11379441491265602,
+        0.159977560239416
+      ]
+    }
+  }
+}

@@ -1,4 +1,4 @@
-.PHONY: install test build run observability load-test m1 m2 m3 restore-drill
+.PHONY: install test build run observability load-test m1 m2 m3 m4 restore-drill
 install:
 	python -m pip install -e '.[test]'
 	cd frontend && npm ci
@@ -37,3 +37,8 @@ m3:
 # clean container and volume, verify correction IDs, queue state and predictions. Needs Docker.
 restore-drill:
 	python scripts/restore_drill.py
+
+# Gate M4 on development data: select a trap candidate on validation, then score it on the frozen
+# split with a macro-F1-only gate and the cost gate. Writes reports/trap_candidate.md (+ .json).
+m4:
+	python -m insightpulse_monitoring.trap

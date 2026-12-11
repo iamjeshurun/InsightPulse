@@ -68,3 +68,23 @@ Not covered: corrupted-backup and schema-mismatch drills (the Cloud DR spec), ba
 ## Seeded canary faults
 
 With `FAULT_SEED` set, whether a request hits `FAULT=errors:<rate>` depends only on (seed, X-Request-ID). Paired canary replays that send the same request IDs therefore see exactly the same faults. Without a seed the fault is random, as before. `make test`: Python 62 OK, JS 5/5.
+
+## M4 · trap candidate: done on development data; audit still required
+
+`make m4` (src/insightpulse_monitoring/trap.py) writes reports/trap_candidate.md and .json. The protocol is in the module docstring. Candidates vary regularization C over {1, 2, 4} and a class-weight multiplier on fraud_security and account_access over {1, 0.75, 0.5}, and are selected on **validation only**. Rule: validation macro-F1 must be above the shipped model's and validation weighted cost above it too; the largest cost rise wins. A first C=1-only grid found no eligible candidate and is recorded in the report.
+
+Result on the frozen 843-complaint split (December 11, 2026), for the chosen candidate (C=2, ×0.5 on the costly classes):
+
+| | shipped | trap |
+|---|---:|---:|
+| macro-F1 | 0.6416 | 0.6458 |
+| weighted cost | 0.4650 | 0.4686 |
+| fraud_security errors (of 44) | 24 | 29 |
+| account_access errors (of 53) | 19 | 25 |
+| wrong and auto-accepted (95% Wilson) | 86/843 (0.083–0.124) | 114/843 (0.114–0.160) |
+
+**The macro-F1-only gate passes it; the cost gate blocks it** on the fraud_security and account_access error rises. Paired bootstrap (2,000 resamples), candidate minus shipped:
+- Weighted cost: +0.0036, 95% interval −0.0308 to +0.0415. This includes 0, so the mean-cost rise alone is not conclusive.
+- Wrong-and-auto-accepted share: +0.0332, 95% interval +0.0178 to +0.0498.
+
+Not done: the blind 600-complaint audit from a later window, which SPEC-01 requires before any claim about real traffic; prespecifying a harm margin against audit labels; and routing-threshold comparisons at equal review capacity. `make test`: Python 65 OK, JS 5/5.
