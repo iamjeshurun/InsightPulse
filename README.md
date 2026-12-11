@@ -94,11 +94,14 @@ then [docs/benchmark-results.md](docs/benchmark-results.md).
   negative).
 - The **aspect** task uses real consumer complaint language; labels are
   deterministic groupings of the consumer-selected CFPB `issue`/`sub-issue`
-  fields (traceable weak supervision, not model-generated). Three fine-tuned
-  transformers (BERT-tiny, DeBERTa-v3-small at 64 and 256 tokens) all scored
-  **below** the linear baseline and were rejected under the promotion rule —
-  the label signal is lexical, so TF-IDF consumes it directly. Full comparison
-  and per-class table in [docs/benchmark-results.md](docs/benchmark-results.md).
+  fields (traceable weak supervision, not model-generated). The linear model
+  beat three fine-tuned transformers **on the original split; fresh rerun pending checkpoints**.
+  September test macro-F1 was **0.6419** for TF-IDF + logistic regression,
+  versus **0.561** for BERT-tiny, **0.549** for DeBERTa-v3-small (64 tokens),
+  and **0.564** for class-weighted DeBERTa-v3-small (256 tokens).
+  [Baseline](https://github.com/iamjeshurun/InsightPulse/blob/9960a5ffb9d4432aa0535e0fc91823015b02bd11/docs/benchmark-results.md#L5-L10) ·
+  [Transformer results](https://github.com/iamjeshurun/InsightPulse/blob/9960a5ffb9d4432aa0535e0fc91823015b02bd11/docs/benchmark-results.md#L42-L55) ·
+  [October reproduction and missing inputs](reports/transformer-comparison-cloud-audit.md).
 - The **27-class intent** score is high because Bitext is hybrid-synthetic and
   train/test come from the same generator. The split is grouped by de-templated
   request key so no instruction leaks across it (this fixed ~10% leakage and
