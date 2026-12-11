@@ -88,3 +88,34 @@ Result on the frozen 843-complaint split (December 11, 2026), for the chosen can
 - Wrong-and-auto-accepted share: +0.0332, 95% interval +0.0178 to +0.0498.
 
 Not done: the blind 600-complaint audit from a later window, which SPEC-01 requires before any claim about real traffic; prespecifying a harm margin against audit labels; and routing-threshold comparisons at equal review capacity. `make test`: Python 65 OK, JS 5/5.
+
+## Claims recheck
+
+The committed linear model reproduced **0.641586922337 macro-F1** on the frozen 843-example replacement holdout across eight classes. File SHA-256 hashes and the sorted IDs match the manifest. scikit-learn 1.9.1 warned that the estimators were serialized under 1.9.0.
+
+The original experiment documents 0.6419 for the linear baseline and 0.561, 0.549 and 0.564 for the three transformer runs. Those numbers support a historical, split-specific claim. The current frozen split is a replacement with different data provenance. The accessible repository, local artifact search and GitHub release/artifact listings did not provide the original split or all three checkpoints or per-example predictions for rescoring on a common split. Current head-to-head comparison remains unverified. Keep “outperformed three tested transformers on the original CFPB split” as a historical claim.
+
+For the 0.43 ms inference claim, timing held for idle machine.
+
+Accuracy-only command and result from this session. Create the temporary script with the contents below, then run `PYTHONPATH=src OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 /private/tmp/codex-insight-claims-venv/bin/python /private/tmp/codex-insight-accuracy.py` with Python 3.13 and scikit-learn 1.9.1.
+
+```python
+from pathlib import Path
+from hashlib import sha256
+import json
+import joblib
+from insightpulse_modeling.evaluation import evaluate_task
+manifest = json.loads(Path("gate/baseline_split.json").read_text())
+test = Path(manifest["committed_test_path"])
+model = Path("models/cfpb-aspect.joblib")
+assert sha256(test.read_bytes()).hexdigest() == manifest["file_sha256"]["test"]
+assert sha256(model.read_bytes()).hexdigest() == manifest["model_sha256"]
+rows = [json.loads(line) for line in test.read_text().splitlines()]
+assert sorted(row["id"] for row in rows) == manifest["test_ids"]
+assert len({row["aspect"] for row in rows}) == 8
+score = evaluate_task(rows, joblib.load(model).predict([row["text"] for row in rows]), "aspect")["macro_f1"]
+assert abs(score - manifest["committed_macro_f1"]) < 1e-9
+print(f"{len(rows)} rows, 8 classes, matching split/model hashes and sorted IDs, macro-F1 {score:.12f}")
+```
+
+Result: exit 0 — 843 rows, 8 classes, matching split/model hashes and sorted IDs, macro-F1 0.641586922337.
