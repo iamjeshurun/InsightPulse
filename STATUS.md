@@ -119,3 +119,7 @@ print(f"{len(rows)} rows, 8 classes, matching split/model hashes and sorted IDs,
 ```
 
 Result: exit 0 — 843 rows, 8 classes, matching split/model hashes and sorted IDs, macro-F1 0.641586922337.
+
+## December 11 · Cloud comparison audit
+
+[PR #11](https://github.com/iamjeshurun/InsightPulse/pull/11) records the historical September comparison and a cloud reproduction of the linear score on the frozen October holdout. The [release gate](https://github.com/iamjeshurun/InsightPulse/actions/runs/48722554465) confirmed macro-F1 0.6415869223369447 on that holdout. A new four-way comparison requires the original split and transformer checkpoints or aligned predictions.
