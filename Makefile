@@ -1,4 +1,4 @@
-.PHONY: install test build run observability load-test m1 m2 m3 m4 restore-drill
+.PHONY: install test build run observability load-test m1 m2 m3 m4 restore-drill corrupt-backup-drill
 install:
 	python -m pip install -e '.[test]'
 	cd frontend && npm ci
@@ -42,3 +42,8 @@ restore-drill:
 # split with a macro-F1-only gate and the cost gate. Writes reports/trap_candidate.md (+ .json).
 m4:
 	python -m insightpulse_monitoring.trap
+
+# Cloud slot 3: the newest backup is corrupt; recovery refuses it by manifest, restores the newest
+# verified backup into a clean container, verifies state and reports what was lost. Needs Docker.
+corrupt-backup-drill:
+	python scripts/corrupt_backup_drill.py

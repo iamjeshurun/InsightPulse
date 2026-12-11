@@ -123,3 +123,20 @@ Result: exit 0 — 843 rows, 8 classes, matching split/model hashes and sorted I
 ## December 11 · Cloud comparison audit
 
 [PR #11](https://github.com/iamjeshurun/InsightPulse/pull/11) records the historical September comparison and a cloud reproduction of the linear score on the frozen October holdout. The [release gate](https://github.com/iamjeshurun/InsightPulse/actions/runs/48722554465) confirmed macro-F1 0.6415869223369447 on that holdout. A new four-way comparison requires the original split and transformer checkpoints or aligned predictions.
+
+## Corrupt-backup drill: done (December 11, 2026)
+
+`make corrupt-backup-drill` (scripts/corrupt_backup_drill.py, Docker):
+1. Seeds batch A (40 analyses, 8 corrections) and takes a verified backup b1: SQLite online backup, models and config, with a sha256 manifest.
+2. Seeds batch B (40 analyses, 7 corrections) and takes b2.
+3. Overwrites one 4 KiB page in the middle of b2's database. The size is unchanged and the manifest still holds the original hashes.
+4. Destroys the source container and volume.
+
+Recovery checks backups newest first against their manifests, refuses b2 and restores b1 into a clean container and volume. Passed, with every check true:
+- b2 refused (insightpulse.db hash mismatch), fallback to b1;
+- integrity_check ok;
+- analysis IDs and predictions, correction rows and their ID digest, review-queue size and model version all equal the state captured when b1 was taken.
+
+The loss is explicit: 40 analyses and 7 corrections (IDs listed in reports/corrupt-backup-drill.json), everything after b1. Detect + restore took 6.1 s. The host load average was 9–15 during the run, from other containers. Timings are local Docker on a loaded Mac, not production RTO.
+
+**A naive restore of the corrupt b2 passes the API's own readiness check** (/ready answers), but /api/v1/analytics/summary returns 500 and `PRAGMA integrity_check` reports a corrupt b-tree page. A readiness probe alone would have put a broken database into service. Verify backups by manifest (and integrity_check) before restoring.
